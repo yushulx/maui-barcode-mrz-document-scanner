@@ -20,8 +20,13 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Report SDK
+        run: |
+          dotnet --version
+          dotnet workload list
+
       - name: Install MAUI workload
-        run: dotnet workload install maui-windows --skip-manifest-update
+        run: dotnet workload install maui-windows
 
       - name: Build
         # Only the Windows target is built here: Android and iOS need their own
@@ -49,8 +54,13 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Report SDK
+        run: |
+          dotnet --version
+          dotnet workload list
+
       - name: Install MAUI Android workload
-        run: dotnet workload install maui-android --skip-manifest-update
+        run: dotnet workload install maui-android
 
       - name: Build for Android
         # Restore only the Android target: the project also lists the iOS TFM,
