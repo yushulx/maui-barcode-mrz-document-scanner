@@ -106,28 +106,18 @@ jobs:
       - name: Install MAUI iOS workload
         run: dotnet workload install maui-ios --skip-manifest-update
 
-      - name: Remove stale signatures from iOS simulator runtime pack
-        # The arm64 iOS simulator runtime pack 10.0.16 ships
-        # libmono-component-hot_reload.dylib with an inconsistent signature
-        # timestamp, which makes codesign fail with "timestamps differ by 182
-        # seconds" when the iOS SDK re-signs the app. The SDK signs it ad-hoc
-        # again afterwards, so stripping the existing signature is safe.
-        # https://github.com/dotnet/runtime/issues/139072
-        shell: bash
-        run: |
-          find "${DOTNET_ROOT:-$HOME/.dotnet}/packs" \
-            -path '*iossimulator*' \
-            -name 'libmono-component-hot_reload.dylib' -print0 |
-            while IFS= read -r -d '' file; do
-              echo "Removing signature from $file"
-              codesign --remove-signature "$file" || true
-            done
-
       - name: Build for the iOS simulator
         # Restore only the iOS target: the projects also list the Android TFM,
         # and pulling the Android workload into every matrix leg is unnecessary.
         # Errors are re-emitted as check annotations so they are readable
         # without repository admin rights.
+        #
+        # Build for iossimulator-x64 rather than iossimulator-arm64: the arm64
+        # simulator runtime pack 10.0.16 ships libmono-component-hot_reload.dylib
+        # with an inconsistent signature timestamp, which makes codesign fail
+        # with "timestamps differ by 182 seconds". The x64 pack is unaffected
+        # and cross-compiles fine on the arm64 runner.
+        # https://github.com/dotnet/runtime/issues/139072
         shell: bash
         run: |
           set +e
@@ -135,7 +125,7 @@ jobs:
             -c Release \
             -f net10.0-ios26.0 \
             -p:TargetFrameworks=net10.0-ios26.0 \
-            -p:RuntimeIdentifier=iossimulator-arm64 > build.log 2>&1
+            -p:RuntimeIdentifier=iossimulator-x64 > build.log 2>&1
           status=$?
           if [ $status -ne 0 ]; then
             grep -E "error [A-Z]+[0-9]+|error :|error CS|error MSB|error NETSDK|error NU" build.log \
